@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TORIIBEAM</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { color-scheme: dark; --bg:#141518; --panel:#0a1219; --cy:#00d2ff; }
+html, body { width: 100%; height: 100%; background: #04070a; overflow: hidden;
+  font-family: Rajdhani, "Segoe UI", system-ui, sans-serif; color: #d9dde3; -webkit-user-select: none; user-select: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--cy); outline-offset: 3px; border-radius: 6px; }
+
+/* ===== Contenedor fijo 720x640 ===== */
+#plug { position: relative; width: 720px; height: 640px; overflow: hidden; background: var(--bg);
+  border: 1px solid #23262c; border-radius: 22px; padding: 20px 28px;
+  display: flex; flex-direction: column; justify-content: space-between; }
+#plug::before, #plug::after { content: ""; position: absolute; bottom: 10px; width: 48px; height: 48px; opacity: .5; pointer-events: none;
+  background-image: radial-gradient(#3a3e46 1.4px, transparent 1.6px); background-size: 12px 12px; }
+#plug::before { left: 10px; } #plug::after { right: 10px; }
+
+/* ===== Fila 1: header (40px) ===== */
+.top { position: relative; height: 40px; flex: none; display: flex; justify-content: space-between; align-items: center; }
+.logo { position: relative; font: italic 900 22px Orbitron, Audiowide, "Arial Black", sans-serif; color: #aef4ff;
+  text-shadow: 0 0 8px #00d2ffaa, 0 0 20px #00d2ff66; transform: skewX(-6deg); white-space: nowrap; }
+.logo::after { content: ""; position: absolute; left: -4px; right: -4px; top: 54%; height: 2px; background: var(--bg); }
+.center { display: flex; align-items: center; gap: 8px; }
+.preset { display: flex; height: 36px; border: 1px solid #2b2f36; border-radius: 6px; background: #0f1114; overflow: hidden; }
+.preset span { width: 150px; padding: 0 12px; display: flex; align-items: center; font-weight: 600; font-size: 15px; }
+.preset button { width: 34px; border-left: 1px solid #2b2f36; font-size: 17px; color: #c3c8d0; }
+.sq { width: 38px; height: 36px; border: 1px solid #2b2f36; border-radius: 6px; background: #0f1114; display: grid; place-items: center; }
+.burger { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 6px; color: #b9bec7; }
+.preset button:hover, .sq:hover, .burger:hover { background: #1b1e24; }
+.menu { position: absolute; right: 0; top: 44px; z-index: 30; background: #0f1114; border: 1px solid #2b2f36; border-radius: 8px; padding: 4px; display: none; min-width: 200px; box-shadow: 0 12px 30px #000a; }
+.menu.open { display: block; }
+.menu button { display: block; width: 100%; text-align: left; padding: 9px 12px; border-radius: 5px; font-size: 15px; }
+.menu button:hover { background: #1b1e24; }
+
+/* ===== Fila 2: sub-header (36px) ===== */
+.sub { height: 36px; flex: none; display: flex; justify-content: space-between; align-items: center; }
+.brand { display: flex; align-items: center; gap: 8px; letter-spacing: 3px; font-size: 15px; color: #cfd4db; }
+.brand b { font-weight: 600; color: #fff; } .brand i { font-style: normal; color: #8d939c; }
+.vi { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 18px; background: #0d1620; border: 1px solid #14202b;
+  border-radius: 8px; letter-spacing: 2px; font-size: 13px; font-weight: 600; color: #7b8794; }
+.vi em { font-style: normal; color: #18b9ff; text-shadow: 0 0 8px #18b9ffaa; }
+.vi .sep { color: #2b3846; }
+
+.mini { font-size: 13px; letter-spacing: 1.5px; color: #7b8590; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.mini:hover { color: #cfe9f5; } .mini.on { color: #fff; }
+.mini .lit { color: var(--cy); text-shadow: 0 0 8px #00d2ffaa; }
+
+/* ===== Fila 3: visualizador + controles (160px) ===== */
+.viz { height: 160px; flex: none; }
+.screen { position: relative; width: 100%; height: 125px; background: var(--panel); border-radius: 14px; box-shadow: inset 0 0 40px #000a; overflow: hidden; }
+#wavebox { position: absolute; inset: 0; border-radius: 14px; cursor: grab; border: 1px solid transparent; transition: border-color .15s, box-shadow .15s; }
+#wavebox:active { cursor: grabbing; }
+#wavebox.over { border-color: var(--cy); box-shadow: 0 0 0 2px #00d2ff55, inset 0 0 40px #00d2ff33; }
+canvas { width: 100%; height: 100%; display: block; pointer-events: none; }
+.corner { position: absolute; top: 8px; z-index: 3; font-size: 12px; letter-spacing: 1.4px; color: #6f7a86; padding: 3px 7px; border-radius: 5px; }
+.corner:hover { color: #dff6ff; background: #122231; }
+#load { left: 10px; } #dragbtn { right: 10px; cursor: grab; }
+#st { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 12px; letter-spacing: 1px; color: #5b8aa0; pointer-events: none; }
+.bar { height: 28px; margin-top: 7px; display: flex; justify-content: space-between; align-items: center; }
+.bar .grp { display: flex; align-items: center; gap: 16px; }
+
+/* ===== Fila 4: OVNI + efectos (310px) ===== */
+.stage { height: 310px; flex: none; display: grid; grid-template-columns: 140px 1fr 140px; align-items: center; justify-items: center; gap: 16px; }
+.col { display: flex; flex-direction: column; align-items: center; gap: 32px; }
+.fx { --c: #fff; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--c); letter-spacing: 2px; font-size: 16px; font-weight: 600; }
+.fx svg { width: 56px; height: 56px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .3; transition: .18s; }
+.fx span { opacity: .5; transition: .18s; }
+.fx.on svg { opacity: 1; filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 10px var(--c)); }
+.fx.on span { opacity: 1; text-shadow: 0 0 10px var(--c); }
+.kwrap { display: flex; flex-direction: column; align-items: center; }
+#knob { width: 210px; height: 210px; touch-action: none; cursor: ns-resize; outline: none; }
+.rev { margin-top: 14px; letter-spacing: 3px; font-size: 16px; color: #cfd4db; font-weight: 600; }
+.rev button { letter-spacing: 3px; color: #7d848e; font-weight: 500; font-size: 16px; margin-left: 4px; }
+.rev button:hover { color: var(--cy); }
+.dot { fill: #1c2a33; transition: .15s; } .dot.lit { fill: #9ff3ff; filter: drop-shadow(0 0 4px #00e5ff); }
+</style>
+</head>
+<body>
+<div id="plug">
+
+  <!-- Fila 1 -->
+  <div class="top">
+    <div class="logo">By Kid Miyagi</div>
+    <div class="center">
+      <div class="preset"><span id="pname">Default</span><button id="prev" aria-label="Preset anterior">‹</button><button id="next" aria-label="Preset siguiente">›</button></div>
+      <button class="sq" id="save" aria-label="Guardar preset"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c3c8d0" stroke-width="1.8" stroke-linejoin="round"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg></button>
+    </div>
+    <button class="burger" id="burger" aria-label="Menú"><svg width="22" height="18" viewBox="0 0 22 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 3h18M2 9h18M2 15h18"/></svg></button>
+    <div class="menu" id="menu">
+      <button id="mLoad">Cargar audio…</button>
+      <button id="mDl">Descargar WAV</button>
+      <button id="mSynth">Usar sintetizador interno</button>
+    </div>
+  </div>
+
+  <!-- Fila 2 -->
+  <div class="sub">
+    <div class="brand"><svg width="22" height="20" viewBox="0 0 24 22" fill="none" stroke="#c9ced6" stroke-width="1.6" stroke-linecap="round"><path d="M1 4c6 1.5 16 1.5 22 0M4 8h16M7 4v16M17 4v16M5 13h14"/></svg><i>TORII</i><b>BEAM</b></div>
+    <button class="vi" id="voxinst"><em id="vx">VOX</em><span class="sep">|</span><span id="in">INST</span></button>
+    <button class="mini" id="reset"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 3-6.2M4 3v5h5"/></svg>RESET</button>
+  </div>
+
+  <!-- Fila 3 -->
+  <div class="viz">
+    <div class="screen" id="screen">
+      <div id="wavebox" draggable="true" title="Arrastra al DAW para exportar el WAV"><canvas id="cv"></canvas></div>
+      <button class="corner" id="load">📂 LOAD</button>
+      <span class="corner" id="dragbtn" draggable="true" title="Arrastra al DAW">⠿ DRAG WAV</span>
+      <div id="st"></div>
+    </div>
+    <div class="bar">
+      <div class="grp">
+        <button class="mini" id="listen">▶ LISTEN</button>
+        <button class="mini" id="loop">🔁 LOOP</button>
+      </div>
+      <div class="grp" style="gap:10px"><button class="mini" id="raw">RAW</button><button class="mini" id="edit"><span class="lit">EDIT</span></button></div>
+    </div>
+  </div>
+
+  <!-- Fila 4 -->
+  <div class="stage">
+    <div class="col">
+      <button class="fx" id="fx-phone" style="--c:#00ff44" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg><span>PHONE</span></button>
+      <button class="fx" id="fx-chorus" style="--c:#b829ff" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 7c3-3 6 3 9 0s6 3 9 0M3 12c3-3 6 3 9 0s6 3 9 0M3 17c3-3 6 3 9 0s6 3 9 0"/></svg><span>CHORUS</span></button>
+    </div>
+
+    <div class="kwrap">
+      <svg id="knob" viewBox="0 0 260 260" tabindex="0" role="slider" aria-label="Reverb / Riser" aria-valuemin="0" aria-valuemax="100">
+        <defs>
+          <radialGradient id="gb" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#2a2e35"/><stop offset="1" stop-color="#101216"/></radialGradient>
+          <radialGradient id="gd" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#4b5058"/><stop offset=".45" stop-color="#1c1f24"/><stop offset="1" stop-color="#07080a"/></radialGradient>
+          <radialGradient id="gdisc" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#30343b"/><stop offset="1" stop-color="#14161a"/></radialGradient>
+          <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <circle cx="130" cy="130" r="126" fill="url(#gb)"/>
+        <g id="dots"></g>
+        <circle cx="130" cy="130" r="100" fill="none" stroke="#00e5ff" stroke-opacity=".5" stroke-width="3" filter="url(#glow)"/>
+        <circle id="arc" cx="130" cy="130" r="100" fill="none" stroke="#bff9ff" stroke-width="5" stroke-linecap="round" filter="url(#glow)" transform="rotate(-225 130 130)"/>
+        <g id="disc">
+          <circle cx="130" cy="130" r="88" fill="url(#gdisc)" stroke="#05060a" stroke-width="2"/>
+          <g stroke="#07080b" stroke-width="3" opacity=".9" id="grooves"></g>
+          <rect x="126" y="46" width="8" height="14" rx="2" fill="#00e5ff" filter="url(#glow)"/>
+        </g>
+        <circle cx="130" cy="130" r="54" fill="#0b0c0f" stroke="#2c3036" stroke-width="2"/>
+        <circle cx="130" cy="130" r="48" fill="url(#gd)"/>
+        <g fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="2.2" stroke-linecap="round"><path d="M106 112c16-5 32-5 48 0M110 119h40M117 119v32M143 119v32M112 130h36"/></g>
+        <ellipse cx="116" cy="106" rx="16" ry="8" fill="#fff" opacity=".07" transform="rotate(-25 116 106)"/>
+      </svg>
+      <div class="rev">REVERSE <button id="bars">4 BARS</button></div>
+    </div>
+
+    <div class="col">
+      <button class="fx" id="fx-drive" style="--c:#ff2a2a" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 1c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-1.8.8-3 2-4 0 2 .8 3 2 3 0-3.5-1-5.5 1-9zM3 18.5c3-2 6 2 9 0s6 2 9 0M3 22c3-2 6 2 9 0s6 2 9 0"/></svg><span>DRIVE</span></button>
+      <button class="fx" id="fx-tremolo" style="--c:#ffee00" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12c1.5-9 3.5-9 5 0s3.5 9 5 0 3.5-9 5 0 3 6 5 0"/></svg><span>TREMOLO</span></button>
+    </div>
+  </div>
+</div>
+<input type="file" id="file" accept="audio/*,.wav,.mp3,.ogg" hidden>
+
+<script>
+"use strict";
+const SR = 44100, BPM = 120, BAR = 4 * 60 / BPM;
+const $ = id => document.getElementById(id);
+const S = { k: .6, bars: 4, fx: { phone: 0, chorus: 1, drive: 0, tremolo: 0 }, mode: "edit", vox: 1,
+            src: null, name: "Sintetizador interno", out: null, url: null, loop: false };
+const PRESETS = [
+  { n: "Default", k: .6, bars: 4, fx: [0,1,0,0], vox: 1 },
+  { n: "Deep suction", k: .92, bars: 8, fx: [0,1,0,0], vox: 0 },
+  { n: "Neon rise", k: .5, bars: 2, fx: [0,1,1,0], vox: 0 },
+  { n: "Tape tunnel", k: .7, bars: 4, fx: [1,0,1,1], vox: 1 }
+];
+let pi = 0, AC = null, cur = null, t0 = 0, rid = 0, timer = 0;
+const FX = ["phone", "chorus", "drive", "tremolo"];
+
+/* ---------- Audio helpers ---------- */
+function synth() {
+  const n = SR * 16, b = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: SR });
+  const notes = [110, 164.81, 220, 261.63, 329.63];
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c), det = c ? 1.004 : .996, ph = notes.map(Math.random);
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      let s = 0;
+      for (let j = 0; j < 5; j++) { ph[j] = (ph[j] + notes[j] * det / SR) % 1; s += (2 * ph[j] - 1) * (j ? .5 : .8); }
+      lp += (s - lp) * .06;
+      d[i] = lp * .35 * (.75 + .25 * Math.sin(i / SR * Math.PI * .5));
+    }
+  }
+  return b;
+}
+function fit(b, dur) {
+  const n = Math.round(dur * SR), o = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: SR });
+  for (let c = 0; c < 2; c++) {
+    const s = b.getChannelData(Math.min(c, b.numberOfChannels - 1)), d = o.getChannelData(c);
+    for (let i = 0; i < n; i++) d[i] = s[i % s.length];
+  }
+  return o;
+}
+function makeIR(ctx, t, dark) {
+  const n = Math.round(t * SR), b = ctx.createBuffer(2, n, SR), a = dark ? .25 : .7;
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c); let lp = 0;
+    for (let i = 0; i < n; i++) { lp += ((Math.random() * 2 - 1) - lp) * a; d[i] = lp * Math.pow(1 - i / n, 3.5); }
+  }
+  return b;
+}
+function driveCurve() {
+  const c = new Float32Array(2048);
+  for (let i = 0; i < c.length; i++) c[i] = Math.tanh((i / 1024 - 1) * 3);
+  return c;
+}
+function toWav(b) {
+  const n = b.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 4, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 4, true);
+  v.setUint16(32, 4, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 4, true);
+  const L = b.getChannelData(0), R = b.getChannelData(1); let o = 44;
+  const q = x => Math.max(-1, Math.min(1, x)) * 32767;
+  for (let i = 0; i < n; i++) { v.setInt16(o, q(L[i]), true); v.setInt16(o + 2, q(R[i]), true); o += 4; }
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+/* ---------- Offline render: effects + reverb -> reverse -> riser envelope ---------- */
+async function render() {
+  const id = ++rid;
+  $("st").textContent = "Renderizando…";
+  await new Promise(r => setTimeout(r, 0));
+  const dry = fit(S.src, S.bars * BAR);
+  let out = dry;
+  if (S.mode === "edit") {
+    const k = S.k, tail = 1.5 + k * 3.5, len = Math.round((S.bars * BAR + tail) * SR);
+    const ctx = new OfflineAudioContext(2, len, SR);
+    const src = ctx.createBufferSource(); src.buffer = dry;
+    let n = src;
+    const add = node => { n.connect(node); n = node; return node; };
+    const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+    if (S.fx.phone) { const f = add(ctx.createBiquadFilter()); f.type = "bandpass"; f.frequency.value = 1500; f.Q.value = .7; add(gain(2.4)); }
+    if (S.fx.drive) { add(gain(4)); const w = add(ctx.createWaveShaper()); w.curve = driveCurve(); w.oversample = "4x"; add(gain(.55)); }
+    if (S.fx.chorus) {
+      const o = gain(1); n.connect(gain(.6)).connect(o);
+      [[.7, .006, .018], [1.1, .005, .025]].forEach(([r, d, base]) => {
+        const dl = ctx.createDelay(.1); dl.delayTime.value = base;
+        const l = ctx.createOscillator(); l.frequency.value = r;
+        const lg = gain(d); l.connect(lg); lg.connect(dl.delayTime); l.start();
+        const wg = gain(.5); n.connect(dl); dl.connect(wg); wg.connect(o);
+      });
+      n = o;
+    }
+    if (S.fx.tremolo) {
+      const g = add(gain(.55)), l = ctx.createOscillator(), lg = gain(.45);
+      l.frequency.value = 5.5; l.connect(lg); lg.connect(g.gain); l.start();
+    }
+    const cv = ctx.createConvolver(); cv.buffer = makeIR(ctx, tail, S.vox);
+    n.connect(gain(1 - .4 * k)).connect(ctx.destination);
+    n.connect(cv); cv.connect(gain(.3 + .9 * k)).connect(ctx.destination);
+    src.start();
+    const r = await ctx.startRendering();
+    if (id !== rid) return;
+    const L = r.length, curve = .8 + k * 2.4;
+    let peak = 1e-6;
+    for (let c = 0; c < 2; c++) {
+      const d = r.getChannelData(c); d.reverse();                       // Reverse -> succión
+      for (let i = 0; i < L; i++) { d[i] *= Math.pow(i / L, curve); }   // envolvente de subida
+      for (let i = 0; i < 128; i++) d[L - 1 - i] *= i / 128;
+      for (let i = 0; i < L; i++) peak = Math.max(peak, Math.abs(d[i]));
+    }
+    for (let c = 0; c < 2; c++) { const d = r.getChannelData(c), g = .9 / peak; for (let i = 0; i < L; i++) d[i] *= g; }
+    out = r;
+  }
+  if (id !== rid) return;
+  S.out = out;
+  if (S.url) URL.revokeObjectURL(S.url);
+  S.url = URL.createObjectURL(toWav(out));
+  $("st").textContent = S.name + " · " + out.duration.toFixed(1) + " s";
+  draw();
+  if (cur) play();
+}
+const sched = () => { clearTimeout(timer); timer = setTimeout(render, 180); };
+
+/* ---------- Playback ---------- */
+function stop() { if (cur) { const c = cur; cur = null; try { c.stop(); } catch (e) {} } ui(); }
+function play() {
+  AC = AC || new AudioContext(); AC.resume();
+  const old = cur; cur = null; if (old) try { old.stop(); } catch (e) {}
+  const s = AC.createBufferSource(); s.buffer = S.out; s.loop = S.loop; s.connect(AC.destination);
+  s.onended = () => { if (cur === s) { cur = null; ui(); } };
+  s.start(); t0 = AC.currentTime; cur = s; ui();
+}
+
+/* ---------- Waveform ---------- */
+const cv = $("cv"), g = cv.getContext("2d");
+function draw() {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (!S.out) return;
+  const N = 170, d = S.out.getChannelData(0), step = Math.floor(d.length / N), bw = W * .7 / N, x0 = W * .15;
+  const prog = cur ? ((AC.currentTime - t0) * SR % d.length) / d.length : -1;
+  g.shadowColor = "#00d2ff"; g.shadowBlur = 10;
+  for (let i = 0; i < N; i++) {
+    let m = 0; for (let j = 0; j < step; j += 8) m = Math.max(m, Math.abs(d[i * step + j]));
+    const h = Math.max(1, m * H * .95);
+    g.fillStyle = (i / N < prog) ? "#d8fbff" : "#00d2ff";
+    g.fillRect(x0 + i * bw * 1, H / 2 - h / 2, Math.max(1, bw * .55), h);
+  }
+  g.shadowBlur = 0;
+  if (prog >= 0) { g.fillStyle = "#fff"; g.fillRect(x0 + prog * N * bw, 4, 1.5, H - 8); }
+}
+(function loop() { if (cur) draw(); requestAnimationFrame(loop); })();
+
+/* ---------- Load audio ---------- */
+async function loadFile(f) {
+  if (!f) return;
+  try {
+    $("st").textContent = "Cargando " + f.name + "…";
+    const ab = await f.arrayBuffer();
+    S.src = await new OfflineAudioContext(2, 1, SR).decodeAudioData(ab);
+    S.name = f.name; stop(); render();
+  } catch (e) { $("st").textContent = "No se pudo leer el archivo. Usa .wav, .mp3 u .ogg."; }
+}
+const box = $("screen");
+["dragenter", "dragover"].forEach(ev => box.addEventListener(ev, e => {
+  if ([...(e.dataTransfer.types || [])].includes("Files")) { e.preventDefault(); $("wavebox").classList.add("over"); }
+}));
+["dragleave", "drop"].forEach(ev => box.addEventListener(ev, e => {
+  if (ev === "dragleave" && box.contains(e.relatedTarget)) return;
+  $("wavebox").classList.remove("over");
+}));
+box.addEventListener("drop", e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", e => e.preventDefault());
+const pick = () => $("file").click();
+$("load").onclick = pick; $("mLoad").onclick = pick;
+$("file").onchange = e => { loadFile(e.target.files[0]); e.target.value = ""; };
+
+/* ---------- Export: drag out to the DAW ---------- */
+function fname() { return S.mode === "edit" ? `TORIIBEAM_${S.bars}bars.wav` : `TORIIBEAM_raw_${S.bars}bars.wav`; }
+function dragOut(e) {
+  if (!S.url) return e.preventDefault();
+  e.dataTransfer.effectAllowed = "copy";
+  e.dataTransfer.setData("DownloadURL", `audio/wav:${fname()}:${new URL(S.url, location.href).href}`);
+  e.dataTransfer.setData("text/uri-list", S.url);
+}
+$("wavebox").addEventListener("dragstart", dragOut);
+$("dragbtn").addEventListener("dragstart", dragOut);
+function download() { const a = document.createElement("a"); a.href = S.url; a.download = fname(); a.click(); }
+$("dragbtn").ondblclick = download; $("mDl").onclick = download;
+$("mSynth").onclick = () => { S.src = synth(); S.name = "Sintetizador interno"; stop(); render(); };
+
+/* ---------- Knob (UFO) ---------- */
+const knob = $("knob"), C = 2 * Math.PI * 100;
+for (let i = 0; i < 8; i++) {
+  const a = i * Math.PI / 4, c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  c.setAttribute("cx", 130 + 114 * Math.sin(a)); c.setAttribute("cy", 130 - 114 * Math.cos(a));
+  c.setAttribute("r", 2.2); c.setAttribute("class", "dot"); $("dots").appendChild(c);
+}
+for (let i = 0; i < 8; i++) {
+  const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+  l.setAttribute("x1", 130); l.setAttribute("y1", 62); l.setAttribute("x2", 130); l.setAttribute("y2", 82);
+  l.setAttribute("transform", `rotate(${i * 45 + 22.5} 130 130)`); $("grooves").appendChild(l);
+}
+function setK(v) { S.k = Math.max(0, Math.min(1, v)); ui(); sched(); }
+let drag = null;
+knob.addEventListener("pointerdown", e => { knob.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, k: S.k }; });
+knob.addEventListener("pointermove", e => { if (drag) setK(drag.k + ((drag.y - e.clientY) + (e.clientX - drag.x)) / 220); });
+["pointerup", "pointercancel"].forEach(ev => knob.addEventListener(ev, () => drag = null));
+knob.addEventListener("wheel", e => { e.preventDefault(); setK(S.k - Math.sign(e.deltaY) * .03); }, { passive: false });
+knob.addEventListener("keydown", e => {
+  if (e.key === "ArrowUp" || e.key === "ArrowRight") setK(S.k + .03);
+  if (e.key === "ArrowDown" || e.key === "ArrowLeft") setK(S.k - .03);
+});
+
+/* ---------- UI wiring ---------- */
+function ui() {
+  const k = S.k;
+  $("disc").setAttribute("transform", `rotate(${-135 + k * 270} 130 130)`);
+  $("arc").setAttribute("stroke-dasharray", `${C * .75 * k} ${C}`);
+  [...$("dots").children].forEach((d, i) => d.classList.toggle("lit", i / 8 <= k + .001));
+  knob.setAttribute("aria-valuenow", Math.round(k * 100));
+  $("bars").textContent = S.bars + " BARS";
+  FX.forEach(f => { const b = $("fx-" + f); b.classList.toggle("on", !!S.fx[f]); b.setAttribute("aria-pressed", !!S.fx[f]); });
+  $("raw").className = "mini" + (S.mode === "raw" ? " on" : ""); $("edit").className = "mini" + (S.mode === "edit" ? " on" : "");
+  $("raw").innerHTML = S.mode === "raw" ? '<span class="lit">RAW</span>' : "RAW";
+  $("edit").innerHTML = S.mode === "edit" ? '<span class="lit">EDIT</span>' : "EDIT";
+  $("vx").style.opacity = S.vox ? 1 : .35; $("in").style.color = S.vox ? "" : "#18b9ff"; $("in").style.textShadow = S.vox ? "" : "0 0 8px #18b9ffaa";
+  $("listen").innerHTML = cur ? "■ STOP" : "▶ LISTEN"; $("listen").classList.toggle("on", !!cur);
+  $("loop").classList.toggle("on", S.loop);
+  $("pname").textContent = PRESETS[pi].n;
+}
+FX.forEach(f => $("fx-" + f).onclick = () => { S.fx[f] ^= 1; ui(); sched(); });
+$("bars").onclick = () => { const o = [1, 2, 4, 8]; S.bars = o[(o.indexOf(S.bars) + 1) % 4]; ui(); sched(); };
+$("raw").onclick = () => { S.mode = "raw"; ui(); sched(); };
+$("edit").onclick = () => { S.mode = "edit"; ui(); sched(); };
+$("voxinst").onclick = () => { S.vox ^= 1; ui(); sched(); };
+$("listen").onclick = () => { if (cur) stop(); else if (S.out) play(); };
+$("loop").onclick = () => { S.loop = !S.loop; if (cur) cur.loop = S.loop; ui(); };
+function applyPreset(i) {
+  pi = (i + PRESETS.length) % PRESETS.length; const p = PRESETS[pi];
+  S.k = p.k; S.bars = p.bars; S.vox = p.vox; FX.forEach((f, j) => S.fx[f] = p.fx[j]); S.mode = "edit"; ui(); sched();
+}
+$("prev").onclick = () => applyPreset(pi - 1);
+$("next").onclick = () => applyPreset(pi + 1);
+$("reset").onclick = () => applyPreset(0);
+$("save").onclick = () => {
+  PRESETS.push({ n: "User " + (PRESETS.length - 3), k: S.k, bars: S.bars, vox: S.vox, fx: FX.map(f => S.fx[f]) });
+  pi = PRESETS.length - 1; ui();
+};
+$("burger").onclick = e => { e.stopPropagation(); $("menu").classList.toggle("open"); };
+document.addEventListener("click", () => $("menu").classList.remove("open"));
+
+function fitWindow() { draw(); }
+addEventListener("resize", fitWindow);
+
+S.src = synth(); applyPreset(0); fitWindow();
+</script>
+</body>
+</html>
