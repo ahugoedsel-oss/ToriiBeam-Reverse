@@ -1,0 +1,48 @@
+name: Build TORIIBEAM (macOS Universal)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (Release, arm64 + x86_64)
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Collect, verify and sign (ad-hoc)
+        run: |
+          mkdir -p dist
+          find build -type d \( -name "TORIIBEAM.vst3" -o -name "TORIIBEAM.component" \) | while read -r bundle; do
+            echo "== $bundle"
+            lipo -archs "$bundle/Contents/MacOS/TORIIBEAM"
+            codesign --force --deep -s - "$bundle"
+            ditto -c -k --sequesterRsrc --keepParent "$bundle" "dist/$(basename "$bundle").zip"
+          done
+          ls -l dist
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: TORIIBEAM-VST3
+          path: dist/TORIIBEAM.vst3.zip
+          if-no-files-found: error
+
+      - name: Upload AU (.component)
+        uses: actions/upload-artifact@v4
+        with:
+          name: TORIIBEAM-AU
+          path: dist/TORIIBEAM.component.zip
+          if-no-files-found: error
